@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="SHX">
+<title>SHX RedTeam testi</title>
+<meta name="claude:search" content="SHX RedTeam: kiberxavfsizlik va web pentest bo'yicha ishga kirish intervyusiga tayyorlanish testi. 50 ta slayd-savol, to'rt variant, javobni tekshirish, izoh, daraja va XP. Xaker terminali uslubidagi o'zbekcha viktorina o'yini.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* xaker HUD: tepada status, chapda operator paneli, o'ngda terminal oynasi */
+:root{color-scheme:dark;--bg:#010603;--panel:rgba(6,22,13,.84);--ink:#dcffe8;--mut:#72b890;--line:rgba(43,255,136,.22);--acc:#2bff88;--cy:#22e4ff;--warn:#ffd23f;--bad:#ff3355;--win:#00b84a;--lose:#d60022;--on:#fff;--dark:#02140a;
+--head:"Orbitron",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.6 var(--mono);min-height:100vh}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#rain{opacity:.28}
+#fx{z-index:25}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:30;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
+.wrap{position:relative;max-width:1120px;margin:0 auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font-family:inherit}
+button:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+.cut{clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.logo{font:900 20px var(--head);letter-spacing:.14em;color:var(--acc);text-shadow:0 0 14px var(--acc);margin:0}
+.live{font-size:12px;color:var(--mut)}
+.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);margin-right:8px;animation:blink 1.2s infinite}
+.icon{background:transparent;border:1px solid var(--line);color:var(--mut);padding:5px 12px;font-size:12px;cursor:pointer}
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--line);padding:16px;position:relative}
+.side{display:grid;gap:14px}
+.lbl{font-size:11px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase;margin:0 0 6px}
+.rank{font:800 18px var(--head);color:var(--cy);text-shadow:0 0 12px rgba(34,228,255,.7);margin:0 0 10px}
+.meter{height:8px;background:rgba(43,255,136,.12);overflow:hidden}
+.meter b{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--cy));box-shadow:0 0 10px var(--acc);transition:width .6s}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat{border:1px solid var(--line);padding:8px 10px}
+.stat strong{display:block;font:800 22px/1.2 var(--head);font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--mut)}
+.track{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.track button{aspect-ratio:1;padding:0;border:1px solid var(--line);background:transparent;cursor:pointer}
+.track .g{background:var(--acc);box-shadow:0 0 8px var(--acc)}.track .r{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.track .cur{border:2px solid var(--on);animation:blink 1s infinite}
+.win{background:var(--panel);border:1px solid var(--line);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 60px rgba(43,255,136,.14)}
+.bar{display:flex;align-items:center;gap:7px;padding:9px 14px;border-bottom:1px solid var(--line);background:rgba(43,255,136,.07);font-size:12px;color:var(--mut)}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--bad)}.bar i:nth-child(2){background:var(--warn)}.bar i:nth-child(3){background:var(--acc)}
+.bar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
+.bar time{color:var(--cy);font-variant-numeric:tabular-nums}
+.body{padding:22px}
+.enter{animation:enter .35s ease-out}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;font-size:12px}
+.chip{border:1px solid var(--line);padding:2px 10px;color:var(--mut)}
+.chip.hot{border-color:var(--cy);color:var(--cy)}
+.q{font:600 clamp(18px,2.6vw,24px)/1.5 var(--mono);margin:0 0 20px;min-height:3em;overflow-wrap:anywhere}
+.q::before{content:"> ";color:var(--acc)}
+.q.typing::after{content:"▌";color:var(--acc)}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:13px 16px;background:linear-gradient(90deg,rgba(43,255,136,.07),transparent);color:var(--ink);border:1px solid var(--line);font-size:14.5px;cursor:pointer;transition:transform .15s,border-color .15s,background .15s;overflow-wrap:anywhere}
+.opt i{flex:none;width:34px;height:34px;display:grid;place-items:center;font:800 14px var(--head);font-style:normal;border:1px solid var(--acc);color:var(--acc)}
+.opt:hover:not(:disabled){transform:translateX(6px);border-color:var(--acc)}
+.opt.sel{border-color:var(--cy);background:rgba(34,228,255,.14);box-shadow:inset 0 0 24px rgba(34,228,255,.18)}
+.opt.sel i{background:var(--cy);border-color:var(--cy);color:var(--dark)}
+.opt:disabled{cursor:default}
+.opt.right{background:rgba(0,184,74,.85);border-color:var(--acc);color:var(--on)}
+.opt.wrong{background:rgba(214,0,34,.8);border-color:var(--bad);color:var(--on)}
+.opt.right i,.opt.wrong i{border-color:var(--on);color:var(--on)}
+.opt:disabled:not(.right):not(.wrong){opacity:.45}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;justify-content:space-between}
+.btn{font:800 13px var(--head);letter-spacing:.1em;padding:14px 22px;border:1px solid var(--acc);background:var(--acc);color:var(--dark);cursor:pointer;transition:filter .15s}
+.btn:hover:not(:disabled){filter:brightness(1.2) drop-shadow(0 0 8px var(--acc))}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn:disabled{opacity:.3;cursor:default}
+.btn.main:not(:disabled){animation:pulse 1.4s infinite}
+.exp{margin-top:22px;border:1px solid var(--cy);background:rgba(34,228,255,.06);padding:16px 18px;animation:enter .4s ease-out}
+.exp h2{font:800 12px var(--head);letter-spacing:.14em;color:var(--cy);margin:0 0 6px}
+.exp p{margin:0 0 14px;max-width:68ch}
+.exp .ans{color:var(--acc);font-weight:700}
+.boot{text-align:center;padding:12px 0}
+.radar{width:150px;height:150px;margin:0 auto 18px;border-radius:50%;border:2px solid var(--acc);background:conic-gradient(rgba(43,255,136,.65),transparent 28%),repeating-radial-gradient(circle,transparent 0 22px,var(--line) 23px 24px);animation:spin 2.6s linear infinite;box-shadow:0 0 30px rgba(43,255,136,.4)}
+.glitch{font:900 clamp(26px,6vw,52px)/1.2 var(--head);margin:0 0 14px;animation:glitch 2.4s infinite;text-wrap:balance}
+.log{display:inline-block;text-align:left;margin:0 0 20px;color:var(--mut);min-height:6.4em;white-space:pre-wrap}
+.center{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.gauge{width:180px;height:180px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,var(--dark) 60%,transparent 61%),conic-gradient(var(--acc) calc(var(--p)*1%),rgba(43,255,136,.12) 0)}
+.gauge strong{font:900 38px var(--head);color:var(--acc)}
+.cats{display:grid;gap:8px;margin:18px 0;text-align:left}
+.cat-row{display:grid;grid-template-columns:150px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:12.5px}
+#flash{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;color:var(--on);animation:pop .25s ease-out}
+#flash.ok{background:radial-gradient(circle,#00e05a,var(--win) 45%,#00541f)}
+#flash.no{background:radial-gradient(circle,#ff2846,var(--lose) 45%,#5c000f)}
+#flash.no .inner{animation:shake .5s}
+.inner{display:flex;flex-direction:column;align-items:center;gap:14px}
+#flash svg{width:130px;height:130px;fill:none;stroke:var(--on);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+#flash svg *{stroke-dasharray:320;animation:draw .7s ease-out}
+#flash strong{font:900 clamp(32px,9vw,88px)/1.1 var(--head);animation:glitch 1.6s infinite}
+#flash .btn{background:var(--on);border-color:var(--on);color:var(--dark);animation:none}
+@keyframes blink{50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes enter{from{transform:translateY(14px);filter:blur(3px);opacity:.3}}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(43,255,136,.35)}}
+@keyframes pop{from{clip-path:inset(48% 0 48% 0)}to{clip-path:inset(0)}}
+@keyframes draw{from{stroke-dashoffset:320}to{stroke-dashoffset:0}}
+@keyframes shake{20%,60%{transform:translateX(-14px)}40%,80%{transform:translateX(14px)}}
+@keyframes glitch{0%,90%,100%{text-shadow:0 0 18px rgba(255,255,255,.35)}92%{text-shadow:-4px 0 #ff2bd6,4px 0 #22e4ff}96%{text-shadow:4px 0 #ff2bd6,-4px 0 #22e4ff}}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.side{order:2}.body{padding:16px}}
+@media (max-width:480px){.actions .btn{flex:1 1 100%}.cat-row{grid-template-columns:110px minmax(0,1fr) 44px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.sign{margin-top:22px;text-align:center;font-size:12px;letter-spacing:.2em;color:var(--mut)}
+.sign b{color:var(--acc);font-family:var(--head);text-shadow:0 0 10px var(--acc)}
+.mark{position:fixed;right:-1vw;bottom:-2vw;font:900 22vw/1 var(--head);color:transparent;-webkit-text-stroke:1px rgba(43,255,136,.13);pointer-events:none;user-select:none}
+.win{position:relative}
+</style>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shx-redteam-334.github.io/shx-redteam/">
+<meta property="og:title" content="SHX RedTeam: 50 ta kiber intervyu savoli">
+<meta property="og:description" content="Ishga kirish suhbatiga tayyormisiz? Web pentest va kiberxavfsizlik bo'yicha 50 ta savol, har biriga izoh.">
+<meta property="og:image" content="https://shx-redteam-334.github.io/shx-redteam/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Ishga kirish suhbatiga tayyormisiz? Web pentest va kiberxavfsizlik bo'yicha 50 ta savol, har biriga izoh.">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+<div class="mark" aria-hidden="true">SHX</div>
+<main class="wrap">
+<header class="top"><h1 class="logo">SHX//REDTEAM</h1><span class="live">SHX server faol</span><button class="icon" id="snd"></button></header>
+<div class="grid">
+<aside class="side">
+<div class="box cut"><p class="lbl">SHX operator darajasi</p><p class="rank" id="rank"></p><div class="meter"><b id="xpbar"></b></div><p class="lbl" id="xp" style="margin:6px 0 0"></p>
+<div class="stats"><div class="stat"><strong id="sg" style="color:var(--acc)"></strong><span>to'g'ri</span></div><div class="stat"><strong id="sr" style="color:var(--bad)"></strong><span>xato</span></div><div class="stat"><strong id="ss" style="color:var(--warn)"></strong><span>ketma-ket</span></div><div class="stat"><strong id="sp"></strong><span>aniqlik</span></div></div></div>
+<div class="box cut"><p class="lbl">Savollar xaritasi</p><nav class="track" id="track"></nav></div>
+</aside>
+<section class="win"><div class="bar"><i></i><i></i><i></i><span id="path"></span><time id="clock">00:00</time></div><div class="body" id="card"></div></section>
+</div>
+<footer class="sign">© <b>SHX</b> · RedTeam · Muallif: SHX</footer>
+</main>
+<div id="flash" hidden role="alertdialog" aria-live="assertive"><div class="inner"><span id="ficon"></span><strong id="ftext"></strong><span id="fsub"></span><button class="btn cut" id="fbtn">IZOHNI KO'RISH</button></div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>
+const Q=[
+["Qoidalar","Pentest boshlashdan oldin eng birinchi nima bo'lishi shart?","Egasining yozma ruxsati va aniq scope hujjati","Nmap bilan barcha portlarni skan qilish","Burp Suite loyihasini sozlab qo'yish","Jamoa rahbarining og'zaki roziligi","Egasining yozma ruxsatisiz tizimni tekshirish noqonuniy hisoblanadi. Hujjatda imzo, sana, ruxsat etilgan domen va IPlar, taqiqlangan harakatlar va favqulodda aloqa shaxsi ko'rsatiladi.","Aytib o'ting: og'zaki rozilik sizni huquqiy jihatdan himoya qilmaydi."],
+["Qoidalar","Test paytida scope'ga kirmagan subdomenda jiddiy zaiflikka ishora ko'rdingiz. Nima qilasiz?","Tekshirishni to'xtatib, mas'ul shaxsga xabar beraman va ruxsat so'rayman","Zaiflikni isbotlash uchun tezda ekspluatatsiya qilib ko'raman","Hech kimga aytmayman, chunki u scope'ga kirmaydi","Hisobotga tasdiqlangan zaiflik deb qo'shib qo'yaman","Scope'dan tashqaridagi tizimga tegish mumkin emas. Lekin kuzatganingizni yashirish ham noto'g'ri: buyurtmachiga xabar beriladi, u scope'ni kengaytirishi yoki o'zi tekshirishi mumkin.","Bu savol texnik bilimni emas, professional etikani tekshiradi."],
+["Qoidalar","Zaiflik (vulnerability), tahdid (threat) va risk o'rtasidagi bog'liqlik qaysi javobda to'g'ri?","Risk — tahdid zaiflikdan foydalanish ehtimoli va yetkazadigan zarari","Zaiflik — hujumchi, tahdid — dasturdagi xato, risk — himoya","Uchalasi bir xil ma'noni bildiradigan atamalar","Risk faqat zaiflikning CVSS bali bilan o'lchanadi","Zaiflik — tizimdagi kamchilik, tahdid — undan foydalanishi mumkin bo'lgan kuch yoki voqea, risk — ehtimol va ta'sirning birgalikdagi bahosi.","Bitta zaiflikning riski production va test muhitida har xil bo'lishi mumkin."],
+["Recon","Passiv razvedkaning (OSINT) aktiv razvedkadan asosiy farqi nima?","Nishon serverlariga bevosita so'rov yubormay ochiq manbalardan ma'lumot yig'iladi","Faqat maxsus pullik vositalar orqali amalga oshiriladi","Portlar sekin tezlikda, sezdirmasdan skan qilinadi","Faqat ichki tarmoq ichidan turib bajariladi","Passiv razvedkada crt.sh, Shodan, Wayback Machine, qidiruv tizimlari kabi uchinchi tomon manbalari ishlatiladi. Aktiv razvedkada (nmap, brute-force) so'rovlar nishonning o'ziga boradi va loglarda qoladi.","Sekin skan ham aktiv razvedka hisoblanadi."],
+["Recon","crt.sh sayti subdomenlarni topishda nimaga asoslanadi?","Certificate Transparency loglaridagi ochiq sertifikat yozuvlariga","DNS serverdan olingan to'liq zona nusxasiga","Subdomen nomlarini lug'at bo'yicha brute-force qilishga","Sayt sahifalaridagi havolalarni aylanib chiqishga","Sertifikat markazlari berilgan TLS sertifikatlarni ochiq loglarga yozadi. Sertifikatdagi domen nomlari orqali dev, staging, admin kabi subdomenlarni topish mumkin.","Boshqa usullar: subfinder, amass, DNS brute-force."],
+["Recon","DNS zone transfer (AXFR) noto'g'ri sozlangan bo'lsa, nima yuz beradi?","Begona odam domenning barcha DNS yozuvlarini yuklab oladi","Domenga egalik huquqi boshqa shaxsga o'tib ketadi","Barcha trafik avtomatik ravishda shifrsiz bo'lib qoladi","DNS server foydalanuvchi parollarini ochib beradi","AXFR asosiy va zaxira DNS serverlar o'rtasida zonani nusxalash uchun ishlatiladi. Cheklanmasa, ichki xostlar ro'yxati oshkor bo'ladi.","Himoya: AXFR faqat ruxsat etilgan IPlarga (yoki TSIG bilan)."],
+["Recon","nmap -sV -p- buyrug'i nima qiladi?","Barcha 65535 TCP portni skan qilib, servis versiyalarini aniqlaydi","Faqat eng mashhur 1000 portni tez skan qiladi","Faqat UDP portlarni skan qilib, OS turini aniqlaydi","Xostga ping yuborib, faqat tirikligini tekshiradi","-p- barcha TCP portlarni, -sV esa ochiq portdagi servis va versiyani aniqlaydi. Faqat 80/443 ni tekshirish boshqa portlardagi admin panel yoki bazani o'tkazib yuboradi.","-p- bo'lmasa nmap sukut bo'yicha 1000 ta portni tekshiradi."],
+["Mapping","robots.txt fayli pentester uchun nima uchun qiziq?","Egasi indekslanishini istamagan yo'llar ko'rsatilgan bo'lishi mumkin","Unda foydalanuvchi parollarining xeshlari saqlanadi","U saytga kirishni taqiqlaydigan firewall vazifasini bajaradi","Unda serverning barcha ochiq portlari yozilgan bo'ladi","robots.txt faqat qidiruv botlariga tavsiya, himoya emas. Disallow qatorlari ko'pincha /admin, /backup kabi qiziq yo'llarni oshkor qiladi.","Maxfiy sahifa autentifikatsiya bilan himoyalanishi kerak."],
+["Mapping","Production saytda .map (source map) fayllari ochiq bo'lsa, xavfi nimada?","Asl frontend kodini tiklab, yashirin endpoint va sirlarni topish mumkin","Hujumchi serverda to'g'ridan-to'g'ri buyruq bajara oladi","Foydalanuvchilarning cookie fayllari avtomatik o'chib ketadi","TLS shifrlash kuchsizlanib, trafik ochiq ko'rinadi","Source map siqilgan JavaScript'ni asl kodga bog'laydi. Undan yashirin route, ichki API va ba'zan API kalitlar topiladi.","Asosiy qoida: frontendga yuborilgan hech narsa sir emas."],
+["Autentifikatsiya","Qaysi holat username enumeration zaifligiga misol?","Mavjud va mavjud bo'lmagan login uchun javob matni yoki vaqti farq qiladi","Noto'g'ri parolda tizim umumiy xato xabarini qaytaradi","Besh marta xato urinishdan so'ng CAPTCHA chiqadi","Parol bazada bcrypt xeshi ko'rinishida saqlanadi","Hujumchi farqqa qarab qaysi akkauntlar borligini aniqlaydi. Farq matnda, status kodida, javob uzunligida yoki vaqtida bo'lishi mumkin.","Ro'yxatdan o'tish va parol tiklash sahifalarini ham tekshiring."],
+["Autentifikatsiya","IP bo'yicha rate limit X-Forwarded-For sarlavhasiga ishonsa, nima bo'ladi?","Hujumchi sarlavhani o'zgartirib, cheklovni chetlab o'tadi","Server barcha foydalanuvchilarni butunlay bloklaydi","Parollar tarmoqda shifrsiz uzatila boshlaydi","Sessiya cookie'lari avtomatik bekor qilinadi","X-Forwarded-For ni mijoz o'zi yozishi mumkin. Har so'rovda yangi qiymat bersa, server uni yangi IP deb hisoblaydi va brute-force davom etadi.","Himoya: faqat ishonchli proxy qo'ygan qiymatga ishonish va akkaunt bo'yicha ham cheklash."],
+["Autentifikatsiya","Parol tiklashda Host header poisoning qanday zarar yetkazadi?","Tiklash havolasi hujumchi domeniga yasalib, token unga tushadi","Foydalanuvchi paroli darhol bo'sh qiymatga o'zgaradi","Email server barcha xatlarni o'chirib tashlaydi","Ma'lumotlar bazasi jadvali qulflanib qoladi","Ilova havolani Host sarlavhasidan yig'sa, hujumchi qurbon emaili uchun so'rov yuborib Host'ni o'ziniki qiladi. Qurbon havolani bossa, token hujumchiga boradi.","Himoya: domen konfiguratsiyadan olinadi, so'rovdan emas."],
+["Autentifikatsiya","OAuth'da state parametri asosan nimadan himoya qiladi?","CSRF, ya'ni begona avtorizatsiya javobini sessiyaga ulashdan","SQL injection orqali bazani o'qishdan","Parolni lug'at bo'yicha brute-force qilishdan","Serverga zararli fayl yuklab qo'yishdan","Mijoz tasodifiy state yaratadi va qaytgan javobda solishtiradi. Mos kelmasa, so'rov rad etiladi. Yana redirect_uri qat'iy tekshirilishi va code bir martalik bo'lishi kerak.","Zamonaviy oqimlarda PKCE ham so'raladi."],
+["Autentifikatsiya","Parollarni bazada saqlashning to'g'ri usuli qaysi?","Tuzli (salt) va sekin algoritm bilan xeshlash: bcrypt yoki Argon2","AES bilan shifrlab, kalitni shu bazada saqlash","Tez ishlashi uchun tuzsiz MD5 bilan xeshlash","Base64 bilan kodlab, alohida jadvalga yozish","Xesh bir tomonlama. Salt bir xil parollarga har xil xesh beradi va rainbow table'ni foydasiz qiladi. Sekin algoritm brute-force'ni qimmatlashtiradi.","MD5 va SHA-1 parol saqlash uchun yaroqsiz."],
+["Sessiya","Cookie'dagi HttpOnly bayrog'i nima beradi?","JavaScript cookie'ni o'qiy olmaydi","Cookie faqat HTTPS orqali yuboriladi","Cookie boshqa saytdan kelgan so'rovga qo'shilmaydi","Cookie qiymati avtomatik shifrlab saqlanadi","HttpOnly XSS orqali sessiyani o'g'irlashni qiyinlashtiradi. HTTPS talabi Secure bayrog'i, saytlararo cheklov esa SameSite vazifasi.","HttpOnly XSSni to'xtatmaydi, faqat bir oqibatini kamaytiradi."],
+["Sessiya","Session fixation zaifligiga qarshi asosiy chora qaysi?","Login'dan keyin sessiya identifikatorini yangilash","Sessiya identifikatorini URL ichida uzatish","Cookie'ning amal qilish muddatini uzaytirish","Parol uzunligiga qo'shimcha talab qo'yish","Hujumchi oldindan bilgan sessiya ID'ni qurbonga o'rnatadi. Login paytida ID almashtirilsa, eski qiymat foydasiz bo'lib qoladi.","Logout paytida sessiya serverda ham o'chirilishi kerak."],
+["Sessiya","Oddiy imzolangan (JWS) token payload'i haqida qaysi fikr to'g'ri?","U faqat kodlangan, istalgan odam o'qiy oladi","U server kaliti bilan shifrlangan, o'qib bo'lmaydi","U xeshlangan, asl qiymatini tiklab bo'lmaydi","U faqat HTTPS o'chirilganda o'qiladi","Oddiy imzolangan JWT (JWS) Base64URL bilan kodlanadi. Imzo o'zgartirishdan himoyalaydi, o'qishdan emas. Shuning uchun parol yoki sirlar payload'ga yozilmaydi.","Kodlash, shifrlash va xeshlash farqi juda ko'p so'raladi."],
+["Sessiya","JWT'dagi algorithm confusion (RS256 → HS256) hujumi mohiyati nima?","Server ochiq kalitni HMAC siri sifatida ishlatib, soxta imzoni qabul qiladi","Hujumchi yopiq kalitni brute-force bilan topadi","Token muddati cheksiz bo'lgani uchun qayta ishlatiladi","Token cookie o'rniga localStorage'ga ko'chiriladi","Server tokendagi alg maydoniga ishonsa, hujumchi HS256 deb yozib, hammaga ma'lum ochiq kalit bilan imzolaydi.","Himoya: algoritm serverda qat'iy belgilanadi. alg:none ham rad etiladi."],
+["Access control","IDOR nima?","Obyekt ID'sini almashtirib, begona ma'lumotga kirish","Bazaga SQL buyruq kiritib, jadvalni o'qish","Sahifaga skript joylab, cookie o'g'irlash","Serverni ichki manzillarga so'rov yuborishga majburlash","Server obyekt egasini tekshirmasa, /order/1001 ni /order/1002 ga o'zgartirish kifoya. O'qishdan tashqari o'zgartirish va o'chirishni ham tekshirish kerak.","Test uchun bir xil roldagi ikkita akkaunt oling."],
+["Access control","ID o'rniga UUID ishlatish IDOR muammosini to'liq hal qiladimi?","Yo'q, UUID boshqa joyda sizishi mumkin, egalik tekshiruvi shart","Ha, chunki UUID'ni hech qachon topib bo'lmaydi","Ha, agar UUID Base64 bilan kodlab yuborilsa","Yo'q, chunki UUID'lar doim ketma-ket beriladi","UUID taxmin qilishni qiyinlashtiradi, lekin u havolalarda, API javoblarida yoki loglarda ko'rinishi mumkin. Haqiqiy himoya — har so'rovda serverda avtorizatsiya.","Qisqa javob: yashirish himoya emas."],
+["Access control","Autentifikatsiya va avtorizatsiya farqi qaysi javobda to'g'ri?","Autentifikatsiya kimligingizni, avtorizatsiya nimaga ruxsatingizni aniqlaydi","Autentifikatsiya ruxsatlarni, avtorizatsiya parolni tekshiradi","Ikkalasi bir xil jarayonning ikki xil nomi","Autentifikatsiya faqat adminlarga, avtorizatsiya hammaga kerak","Avval foydalanuvchi shaxsi tasdiqlanadi, keyin u qaysi amalni bajara olishi tekshiriladi. IDOR aynan avtorizatsiya xatosi.","Eng ko'p beriladigan savollardan biri."],
+["Access control","Mass assignment zaifligiga qaysi misol to'g'ri keladi?","Profil yangilash so'roviga \"role\":\"admin\" qo'shilsa, server qabul qiladi","Bitta IP'dan minglab login so'rovi yuboriladi","Izohga yozilgan skript boshqa userlarda ishlaydi","Fayl yo'liga ../ qo'shib tizim fayli o'qiladi","Framework so'rovdagi barcha maydonlarni obyektga avtomatik bog'lasa, foydalanuvchi o'zgartirmasligi kerak bo'lgan maydonlarni ham yozadi.","Himoya: ruxsat etilgan maydonlar ro'yxati (allowlist)."],
+["Injection","SQL injection'dan eng ishonchli himoya qaysi?","Parametrli so'rovlar (prepared statements)","SELECT kabi so'zlarni filtrlab tashlash","Xato xabarlarini foydalanuvchidan yashirish","Login formasiga CAPTCHA qo'yish","Parametrli so'rovda kod va ma'lumot alohida uzatiladi, kiritilgan qiymat buyruqqa aylanmaydi. Filtrni chetlab o'tish oson, xatoni yashirish esa blind SQLi'ni to'xtatmaydi.","ORDER BY ustun nomi parametrlanmaydi, u yerda allowlist kerak."],
+["Injection","Sahifada na ma'lumot, na xato chiqmaydi, lekin javob kechikishi shartga bog'liq. Bu qaysi tur?","Time-based blind SQL injection","Error-based SQL injection","UNION-based SQL injection","Stored cross-site scripting","Hujumchi shart rost bo'lsa bazani kutishga majbur qiladi va javob vaqtidan ma'lumotni bitma-bit aniqlaydi. Boolean-based turida esa sahifa mazmuni farqiga qaraladi.","Tarmoq kechikishini istisno qilish uchun bir necha marta takrorlang."],
+["Injection","Second-order SQL injection nima?","Saqlangan zararli qiymat keyinroq boshqa so'rovda ishga tushadi","Bir so'rovda ikkita bazaga birdan hujum qilinadi","Birinchi urinish bloklanib, ikkinchisi o'tib ketadi","Faqat ikkinchi darajali jadvallarga ta'sir qiladi","Kiritish paytida qiymat xavfsiz saqlanadi, lekin keyin boshqa joyda satr birlashtirish orqali so'rovga qo'shiladi.","Xulosa: bazadan olingan ma'lumotga ham ishonmang."],
+["Injection","Ilova foydalanuvchi IP'siga ping qiladi. OS command injection'dan eng yaxshi himoya?","Shell chaqirmasdan API ishlatish va kiritmani qat'iy tekshirish","Faqat nuqtali vergul belgisini o'chirib tashlash","Buyruq natijasini foydalanuvchiga ko'rsatmaslik","So'rovni GET o'rniga POST orqali yuborish","Separatorlar ko'p: ; | & && ` $(). Bittasini filtrlash yetmaydi. Natijani yashirish blind injection'ni (vaqt, OOB) to'xtatmaydi.","IP uchun allowlist formatini tekshiring."],
+["Injection","Formaga {{7*7}} kiritilganda server javobida 49 chiqdi. Bu nimaga ishora?","Server-side template injection (SSTI)","Reflected cross-site scripting","Blind SQL injection","XML external entity","Kiritma shablon dvigatelida kod sifatida bajarilgan. Dvigatelga qarab bu serverda buyruq bajarishgacha olib borishi mumkin.","Brauzerda hisoblansa, bu client-side template injection bo'ladi: manba kodni tekshiring."],
+["Injection","XXE zaifligini yopishning asosiy yo'li qaysi?","XML parserda DTD va tashqi entity'larni o'chirish","XML o'rniga so'rovni GET bilan qabul qilish","Fayl kengaytmasi .xml ekanini tekshirish","Javobga Content-Security-Policy qo'shish","XXE orqali server fayllarini o'qish yoki SSRF qilish mumkin. SVG va DOCX ham ichida XML saqlaydi, shuning uchun yuklash funksiyalarini tekshiring.","Zamonaviy kutubxonalarda ham sozlamani tekshirib qo'ying."],
+["Injection","Login'da JSON orqali parol o'rniga {\"$ne\": null} yuborildi va kirildi. Bu nima?","NoSQL injection (operator injection)","LDAP injection","CRLF injection","Server-side parameter pollution","MongoDB kabi bazalarda satr kutilgan joyga obyekt yuborilsa, $ne operatori shartni doim rost qiladi.","Himoya: kiritma turini tekshirish (faqat string)."],
+["Client-side","Reflected va Stored XSS farqi nima?","Stored skript serverda saqlanadi, reflected esa so'rov javobida qaytadi","Reflected skript serverda, stored brauzerda bajariladi","Stored faqat adminga, reflected faqat mehmonga ta'sir qiladi","Reflected ma'lumot bazasi orqali, stored URL orqali tarqaladi","Ikkalasi ham brauzerda bajariladi. Reflected uchun qurbon maxsus havolani ochishi kerak, stored esa sahifani ko'rgan har kimga ta'sir qiladi.","Uchinchi tur DOM XSS: zaiflik frontend kodida."],
+["Client-side","Qaysi kod DOM XSS xavfini tug'diradi?","element.innerHTML = decodeURIComponent(location.hash)","element.textContent = decodeURIComponent(location.hash)","console.log(location.hostname)","const n = Number(location.hash)","location.hash — foydalanuvchi boshqaradigan manba (source), innerHTML — xavfli qabul qiluvchi (sink). textContent esa matnni HTML sifatida talqin qilmaydi.","Source va sink atamalarini tushuntira oling."],
+["Client-side","Content Security Policy (CSP) nima uchun kerak?","Qaysi manbadan skript yuklanishini cheklab, XSS ta'sirini kamaytiradi","Parollarni bazada xavfsiz xeshlab saqlaydi","Server portlarini tashqi skandan yashiradi","SQL so'rovlarni avtomatik parametrlaydi","CSP qo'shimcha himoya qatlami. unsafe-inline yoki juda keng ro'yxat uni kuchsizlantiradi.","CSP chiqishni ekranlash (output encoding) o'rnini bosmaydi."],
+["Client-side","CSRF hujumi nimaga tayanadi?","Brauzer cookie'ni so'rovga avtomatik qo'shishiga","Foydalanuvchi parolining juda zaif bo'lishiga","Serverda fayl yuklash funksiyasi borligiga","Ma'lumotlar bazasining internetga ochiqligiga","Begona sayt qurbon brauzerini nishonga so'rov yuborishga majbur qiladi, cookie o'zi qo'shiladi va server so'rovni haqiqiy deb biladi.","Himoya: CSRF token, SameSite cookie, Origin tekshiruvi."],
+["Client-side","CORS'dagi qaysi sozlama eng xavfli?","Ixtiyoriy Origin'ni aks ettirib, credentials'ga ruxsat berish","Faqat o'z domeniga ruxsat berish","Ochiq statik rasmlarga * bilan ruxsat berish","CORS sarlavhalarini umuman qo'shmaslik","Bunda istalgan sayt foydalanuvchi cookie'si bilan so'rov yuborib, javobni o'qiy oladi. null origin'ga ishonish ham xavfli.","CORS himoya emas, same-origin policy'ni yumshatish vositasi."],
+["Client-side","Clickjacking'dan qaysi chora himoya qiladi?","CSP frame-ancestors yoki X-Frame-Options","HttpOnly bayrog'ini qo'yish","Parametrli SQL so'rovlar","Uzun va murakkab parol siyosati","Hujumchi saytni ko'rinmas iframe'ga joylab, foydalanuvchini boshqa tugmani bosyapman deb aldaydi. Freymga joylashni taqiqlash buni to'xtatadi.","frame-ancestors zamonaviyroq variant."],
+["Server","SSRF hujumida bulut serverida birinchi navbatda nima nishonga olinadi?","169.254.169.254 metadata xizmati","Foydalanuvchining brauzer tarixi","Saytning robots.txt fayli","Mijoz kompyuteridagi cookie","SSRF serverni hujumchi ko'rsatgan manzilga so'rov yuborishga majburlaydi. Metadata xizmatidan vaqtinchalik bulut kalitlari olinishi mumkin.","Himoya: manzil allowlist'i, ichki IPlarni bloklash, IMDSv2."],
+["Server","?file=../../../../etc/passwd so'rovi qaysi zaiflikni tekshiradi?","Path traversal","Open redirect","Clickjacking","Race condition","../ orqali ruxsat etilgan katalogdan yuqoriga chiqiladi. Kodlangan (%2e%2e%2f) va absolut yo'l variantlari ham sinaladi.","Himoya: yo'lni normallashtirib, bazaviy katalog ichida ekanini tekshirish."],
+["Server","Fayl yuklashda faqat Content-Type tekshirilsa, nega yetarli emas?","Bu qiymatni mijoz o'zi xohlagancha o'zgartira oladi","Content-Type faqat javoblarda ishlatiladi","Server bu sarlavhani umuman qabul qilmaydi","U faqat rasm fayllarida mavjud bo'ladi","Burp orqali PHP faylni image/jpeg deb yuborish mumkin. Kengaytma allowlist'i, fayl mazmuni, yangi nom berish va bajarilmaydigan katalog kerak.","Magic bytes ham yolg'iz o'zi yetarli emas (polyglot)."],
+["Server","Insecure deserialization nima uchun juda xavfli?","Ishonchsiz ma'lumotdan obyekt tiklashda kod bajarilishi mumkin","Ma'lumot siqilmagani uchun sayt sekinlashadi","Cookie hajmi oshib, sessiya uzilib qoladi","JSON formati avtomatik XML'ga aylanadi","Java, PHP, Python pickle kabi formatlarda obyektni tiklash jarayonida metodlar chaqiriladi va gadget chain orqali RCE mumkin.","Ishonchsiz manbadan pickle.loads qilmang."],
+["Server","Ochiq qolgan /.git katalogi nimaga olib kelishi mumkin?","Manba kodi va tarixdagi sirlar yuklab olinishi","Domen nomining bekor qilinishi","TLS sertifikatining avtomatik yangilanishi","Foydalanuvchi brauzerining qotib qolishi",".git obyektlaridan butun repozitoriy tiklanadi: kod, parollar, API kalitlar. .env va backup fayllarni ham tekshiring.","Commit'dan o'chirilgan sir tarixda qoladi: uni almashtirish kerak."],
+["Server","HSTS sarlavhasi nima qiladi?","Brauzerni saytga faqat HTTPS orqali ulanishga majburlaydi","Saytni iframe ichiga joylashni taqiqlaydi","MIME turini taxmin qilishni o'chiradi","Referrer ma'lumotini butunlay yashiradi","Strict-Transport-Security HTTP'ga tushirish (SSL stripping) xavfini kamaytiradi.","X-Content-Type-Options: nosniff esa MIME sniffing uchun."],
+["API","BOLA va BFLA farqi qaysi javobda to'g'ri?","BOLA begona obyektga, BFLA ruxsatsiz funksiyaga kirish","BOLA frontendda, BFLA faqat bazada uchraydi","BOLA login xatosi, BFLA shifrlash xatosi","Ikkalasi ham rate limit yo'qligini bildiradi","BOLA — boshqa userning buyurtmasini ko'rish. BFLA — oddiy user admin funksiyasini (masalan, foydalanuvchi o'chirish) bajarishi.","Ikkalasi OWASP API Security Top 10 ro'yxatida."],
+["API","Excessive data exposure nima?","API javobida keragidan ortiq maydonlar qaytishi","API'ga juda ko'p so'rov yuborilishi","Juda katta fayl yuklashga ruxsat berilishi","Baza zaxira nusxasining olinmasligi","Interfeys faqat ismni ko'rsatsa ham, javobda parol xeshi yoki telefon bo'lishi mumkin. Filtrlash serverda qilinishi kerak. OWASP API Top 10 (2023) da bu BOPLA bandiga kiritilgan.","Burp'da xom javobni har doim o'qing."],
+["API","GraphQL introspection production'da ochiq bo'lsa, nima oshkor bo'ladi?","Butun sxema: turlar, so'rovlar va mutatsiyalar","Server operatsion tizimining paroli","Barcha foydalanuvchilarning cookie'lari","TLS yopiq kaliti","Sxema hujum yuzasini to'liq ko'rsatadi. Introspection o'chirilsa ham, field suggestions orqali qisman tiklash mumkin.","Alias va batching rate limit'ni chetlab o'tishda ishlatiladi."],
+["API","DNS'da CNAME o'chirilgan bulut resursiga ishora qilib qolsa, qanday xavf bor?","Subdomain takeover: begona odam resursni o'z nomiga ochib oladi","SQL injection: bazadagi jadvallar o'qib olinadi","Session fixation: sessiya ID oldindan o'rnatiladi","Zone transfer: barcha DNS yozuvlari yuklab olinadi","Hujumchi o'sha nomdagi resursni yaratsa, sizning subdomeningizda o'z kontentini ko'rsatadi. Bu fishing va cookie o'g'irlashga yo'l ochadi.","Himoya: resurs o'chirilganda DNS yozuvini ham o'chirish."],
+["Biznes mantiq","Bitta kupon bir vaqtda yuborilgan parallel so'rovlar bilan bir necha marta ishladi. Bu nima?","Race condition","CSRF","Path traversal","DOM clobbering","Tekshirish va ishlatish orasida oraliq bor. Parallel so'rovlar hammasi \"hali ishlatilmagan\" holatni ko'radi.","Himoya: atomik tranzaksiya, qulflash, unikal cheklov."],
+["Biznes mantiq","Savatdagi narx so'rovda frontenddan kelmoqda. To'g'ri yechim qaysi?","Narxni serverda bazadan olib hisoblash","Narx maydonini HTML'da yashirin qilish","JavaScript bilan qiymatni tekshirish","Narxni Base64 bilan kodlab yuborish","Mijoz tomondagi har qanday qiymatni Burp orqali o'zgartirish mumkin. Manfiy va juda katta miqdorlarni ham server rad etishi kerak.","Bunday xatolarni skanerlar odatda topmaydi."],
+["Hisobot","CVSS nima uchun ishlatiladi?","Zaiflik jiddiyligini standart ball bilan baholash","Zaiflikni avtomatik tuzatib berish","Tarmoqdagi portlarni skan qilish","Parol xeshlarini buzib ochish","CVSS 0.0 dan 10.0 gacha ball beradi. Vektor satri ball qanday chiqqanini ko'rsatadi. Biznes ta'siri alohida tushuntiriladi.","CVE — zaiflik ID'si, CWE — zaiflik turi, CVSS — ball."],
+["Hisobot","Executive summary kim uchun va qanday yoziladi?","Rahbariyat uchun, texnik atamalarsiz xavf va ta'sir haqida","Dasturchi uchun, to'liq payload'lar bilan","Server administratori uchun, skan loglari bilan","Faqat pentesterning shaxsiy arxivi uchun","Rahbar qanchalik xavf bor va nima qilish kerakligini bilmoqchi. Texnik qadamlar hisobotning alohida qismida bo'ladi.","Yaxshi topilma: tavsif, qadamlar, isbot, ta'sir, tuzatish."],
+["Hisobot","Test yakunlangach qaysi ish albatta bajariladi?","Yaratilgan fayl va akkauntlarni tozalab, ro'yxatini berish","Topilgan parollarni keyingi loyiha uchun saqlash","Zaifliklarni isbot sifatida ijtimoiy tarmoqqa joylash","Server loglarini o'chirib tashlash","Test artefaktlari tizimda yangi xavf bo'lib qolmasligi kerak. Tuzatishlardan keyin retest o'tkaziladi.","Loglarni o'chirish mumkin emas: bu iz yashirish hisoblanadi."]
+];
+const L=["A","B","C","D"],N=Q.length;
+const POS=[2,0,3,1,1,3,0,2,3,2,1,0,0,3,2,1];
+const order=Q.map((q,i)=>{const o=[q[3],q[4],q[5]];o.splice((POS[(i*5+(i/16|0))%16])%4,0,q[2]);return o});
+const KEY="shx-test-v2";
+let S={i:0,a:{},streak:0,mute:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,f)=>{const b=el("button",c,x);b.onclick=f;return b};
+const okAt=i=>order[i][S.a[i]]===Q[i][2];
+const good=()=>Object.keys(S.a).filter(okAt).length;
+const RANKS=[[0,"SCRIPT KIDDIE"],[8,"JUNIOR ANALYST"],[18,"PENTESTER"],[30,"SENIOR PENTESTER"],[42,"ELITE HACKER"]];
+let sel=null,started=false,typer=null,secs=0,ac=null;
+
+function beep(freqs,type,dur){
+ if(S.mute)return;
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*dur;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+dur*1.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur*1.6)})}catch(e){}
+}
+function sndLabel(){$("snd").textContent=S.mute?"OVOZ: O'CHIQ":"OVOZ: YONIQ"}
+$("snd").onclick=()=>{S.mute=!S.mute;save();sndLabel()};
+
+function hud(){
+ const done=Object.keys(S.a).length,g=good();
+ let r=0;RANKS.forEach((x,i)=>{if(g>=x[0])r=i});
+ $("rank").textContent=RANKS[r][1];$("xpbar").style.width=g/N*100+"%";
+ $("xp").textContent=RANKS[r+1]?`${g*100} XP · keyingi darajaga ${RANKS[r+1][0]-g} ta`:`${g*100} XP · eng yuqori daraja`;
+ $("sg").textContent=g;$("sr").textContent=done-g;$("ss").textContent=S.streak;$("sp").textContent=done?Math.round(g/done*100)+"%":"—";
+ $("track").replaceChildren(...Q.map((_,i)=>{const b=btn((S.a[i]!=null?(okAt(i)?"g":"r"):"")+(started&&i===S.i?" cur":""),null,()=>{started=true;go(i)});b.title=(i+1)+"-savol";b.setAttribute("aria-label",b.title);return b}));
+}
+function type(node,text){
+ clearInterval(typer);
+ if(calm){node.textContent=text;return}
+ let n=0;node.classList.add("typing");
+ typer=setInterval(()=>{n+=2;node.textContent=text.slice(0,n);if(n>=text.length){clearInterval(typer);node.classList.remove("typing")}},18);
+}
+function go(i){S.i=i;sel=null;secs=0;save();render(true);window.scrollTo(0,0)}
+function render(fresh){
+ hud();
+ const c=$("card");c.replaceChildren();
+ c.classList.remove("enter");if(fresh){void c.offsetWidth;c.classList.add("enter")}
+ if(!started)return boot(c);
+ if(S.i>=N)return result(c);
+ const i=S.i,q=Q[i],a=S.a[i],done=a!=null;
+ $("path").textContent=`SHX@RedTeam:~/intervyu# ./savol.sh --id ${String(i+1).padStart(2,"0")}`;
+ const chips=el("div","chips");chips.append(el("span","chip hot",`SAVOL ${i+1} / ${N}`),el("span","chip",q[0]),el("span","chip","+100 XP"),el("span","chip","by SHX"));
+ const h=el("h2","q");h.setAttribute("aria-label",q[1]);
+ const box=el("div","opts");
+ order[i].forEach((t,k)=>{
+  const b=el("button","opt cut");b.append(el("i",null,L[k]),el("span",null,t));
+  if(done){b.disabled=true;if(t===q[2])b.classList.add("right");else if(k===a)b.classList.add("wrong")}
+  else{b.classList.toggle("sel",k===sel);b.setAttribute("aria-pressed",k===sel);b.onclick=()=>pick(k)}
+  box.append(b)});
+ const act=el("div","actions");
+ const prev=btn("btn ghost cut","← ORQAGA",()=>go(i-1));prev.disabled=i===0;
+ const main=btn("btn main cut",done?(i===N-1?"NATIJA →":"KEYINGI SAVOL →"):"JAVOBNI TEKSHIRISH",done?()=>go(i+1):check);
+ main.id="main";main.disabled=!done&&sel==null;
+ act.append(prev,main);
+ if(!done)act.append(btn("btn ghost cut","O'TKAZISH →",()=>go(i+1)));
+ c.append(chips,h,box,act);
+ if(fresh&&!done)type(h,q[1]);else{clearInterval(typer);h.textContent=q[1]}
+ if(done){
+  const e=el("div","exp cut");
+  e.append(el("h2",null,"TO'G'RI JAVOB"),el("p","ans",L[order[i].indexOf(q[2])]+") "+q[2]),el("h2",null,"SHX TUSHUNTIRISHI"),el("p",null,q[6]),el("h2",null,"INTERVYU UCHUN MASLAHAT"),el("p",null,q[7]));
+  c.append(e)}
+}
+function boot(c){
+ $("path").textContent="SHX@RedTeam:~# ./intervyu.sh";
+ const w=el("div","boot"),log=el("pre","log"),has=Object.keys(S.a).length;
+ const row=el("div","center");
+ row.append(btn("btn main cut",has?"DAVOM ETTIRISH ▶":"TIZIMGA KIRISH ▶",()=>{started=true;beep([440,660,880],"square",.07);go(Math.min(S.i,N))}));
+ if(has)row.append(btn("btn ghost cut","BOSHIDAN",()=>{S.a={};S.streak=0;started=true;go(0)}));
+ w.append(el("div","radar"),el("h2","glitch","SHX KIBER INTERVYU"),log,el("br"),row);
+ c.append(w);
+ type(log,`[+] muallif .................... SHX\n[+] savollar bazasi yuklandi ....... ${N} ta\n[+] mavzular: recon, auth, injection, API\n[+] rejim: ishga kirish suhbati\n[+] javob berilgan: ${has} / ${N}`);
+}
+function pick(k){
+ sel=k;beep([620],"square",.05);
+ document.querySelectorAll(".opt").forEach((b,n)=>{b.classList.toggle("sel",n===k);b.setAttribute("aria-pressed",n===k)});
+ $("main").disabled=false}
+function check(){
+ if(sel==null)return;
+ S.a[S.i]=sel;const ok=okAt(S.i);S.streak=ok?S.streak+1:0;save();
+ const f=$("flash");f.className=ok?"ok":"no";
+ $("ficon").innerHTML=ok?'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path d="M28 52l15 15 30-32"/></svg>':'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path d="M33 33l34 34M67 33L33 67"/></svg>';
+ $("ftext").textContent=ok?"TOPDINGIZ!":"TOPOLMADINGIZ!";
+ $("fsub").textContent=ok?"SHX@RedTeam: ACCESS GRANTED · +100 XP"+(S.streak>1?` · ketma-ket ${S.streak} ta`:""):"SHX@RedTeam: ACCESS DENIED · izohni o'qib oling";
+ f.hidden=false;
+ if(ok){beep([523,659,784,1046],"triangle",.09);burst()}else beep([220,160,110],"sawtooth",.14);
+ render(false);$("fbtn").focus({preventScroll:true})}
+$("fbtn").onclick=()=>{$("flash").hidden=true;document.querySelector(".exp")?.scrollIntoView({behavior:"smooth",block:"nearest"})};
+function result(c){
+ $("path").textContent="SHX@RedTeam:~# cat hisobot.txt";
+ const g=good(),p=Math.round(g/N*100),w=el("div","boot");
+ const gauge=el("div","gauge");gauge.style.setProperty("--p",p);gauge.append(el("strong",null,p+"%"));
+ const cats=el("div","cats");
+ [...new Set(Q.map(q=>q[0]))].forEach(name=>{const ids=Q.map((q,i)=>q[0]===name?i:-1).filter(i=>i>=0),ok=ids.filter(i=>S.a[i]!=null&&okAt(i)).length;
+  const r=el("div","cat-row"),m=el("div","meter"),b=el("b");b.style.width=ok/ids.length*100+"%";m.append(b);r.append(el("span",null,name),m,el("span",null,ok+"/"+ids.length));cats.append(r)});
+ const wrong=Q.map((_,i)=>i).filter(i=>S.a[i]==null||!okAt(i));
+ const row=el("div","center");
+ const re=btn("btn main cut",`XATOLARNI QAYTA ISHLASH (${wrong.length})`,()=>{wrong.forEach(i=>delete S.a[i]);go(wrong[0])});re.disabled=!wrong.length;
+ row.append(re,btn("btn ghost cut","BOSHIDAN",()=>{S.a={};S.streak=0;go(0)}));
+ const share=btn("btn ghost cut","NATIJANI NUSXALASH",()=>{const t=`SHX RedTeam testida ${N} savoldan ${g} tasini topdim (${p}%). Sen nechta topasan?`;
+  const fail=()=>{const o=el("p",null,t);o.style.userSelect="all";row.after(o);share.disabled=true};
+  try{navigator.clipboard.writeText(t).then(()=>share.textContent="NUSXALANDI ✓",fail)}catch(e){fail()}});
+ row.append(share);
+ w.append(gauge,el("h2","glitch",p>=85?"ISHGA TAYYOR":p>=60?"ASOS BOR":"MASHQ KERAK"),el("p",null,`${N} savoldan ${g} tasiga to'g'ri javob berdingiz.`),cats,row);
+ c.append(w)}
+document.addEventListener("keydown",e=>{
+ if(!$("flash").hidden){if(e.key==="Escape")$("fbtn").click();return}
+ if(!started||S.i>=N||e.ctrlKey||e.metaKey||e.altKey)return;
+ const k="abcd".indexOf(e.key.toLowerCase());
+ if(k>=0&&S.a[S.i]==null)pick(k);
+ else if(e.key==="ArrowRight")go(S.i+1);
+ else if(e.key==="ArrowLeft"&&S.i>0)go(S.i-1)});
+setInterval(()=>{if(started&&S.i<N&&S.a[S.i]==null)secs++;$("clock").textContent=String(secs/60|0).padStart(2,"0")+":"+String(secs%60).padStart(2,"0")},1000);
+function burst(){
+ if(calm)return;
+ const cv=$("fx"),x=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;
+ const P=Array.from({length:140},()=>{const a=Math.random()*6.28,v=3+Math.random()*10;return{x:cv.width/2,y:cv.height/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,c:Math.random()<.5?"0":"1"}});
+ let t=0;(function step(){x.clearRect(0,0,cv.width,cv.height);if(++t>80)return;x.fillStyle=`rgba(255,255,255,${1-t/80})`;x.font="700 18px monospace";
+  P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.25;x.fillText(p.c,p.x,p.y)});requestAnimationFrame(step)})();
+}
+(function(){
+ const cv=$("rain"),x=cv.getContext("2d"),ch="01ｱｲｳｴｵｶｷｸｹｺ#$%&<>/{}";let d=[];
+ const size=()=>{cv.width=innerWidth;cv.height=innerHeight;d=Array.from({length:Math.ceil(cv.width/18)},()=>Math.random()*cv.height/18)};
+ const draw=()=>{x.fillStyle="rgba(1,6,3,.1)";x.fillRect(0,0,cv.width,cv.height);x.font="15px monospace";
+  d.forEach((y,i)=>{x.fillStyle=Math.random()<.04?"#e8fff0":"#2bff88";x.fillText(ch[Math.random()*ch.length|0],i*18,y*18);d[i]=y*18>cv.height&&Math.random()>.975?0:y+1})};
+ size();addEventListener("resize",size);
+ if(calm){for(let i=0;i<40;i++)draw()}else setInterval(draw,70);
+})();
+sndLabel();render(true);
+</script>
+</body>
+</html>
